@@ -19,7 +19,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
 
-from .const import CONF_CHIAVE, CONF_COMANDA, CONF_INVIA, CONF_URL, DOMAIN, PAUSA_MAX_MIN, URL_PREDEFINITO
+from .const import CONF_CHIAVE, CONF_COMANDA, CONF_DA_BENTHOS, CONF_INVIA, CONF_URL, DOMAIN, PAUSA_MAX_MIN, URL_PREDEFINITO, VERSIONE
+from .permessi import prese_auto
 
 _LOGGER = logging.getLogger(__name__)
 INVIO_MIN_S = 5          # al massimo un invio ogni 5 secondi (i sensori di potenza cambiano di continuo)
@@ -52,6 +53,7 @@ class BenthosClient:
         self.intestazioni = {"Authorization": "Bearer " + entry.data[CONF_CHIAVE]}
         self.comanda = set(entry.options.get(CONF_COMANDA, []))
         self.entita = sorted(set(entry.options.get(CONF_INVIA, [])) | self.comanda)
+        self.da_benthos = entry.options.get(CONF_DA_BENTHOS, True)
         self.sessione = async_get_clientsession(hass)
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.pause")
         self.pause = {}            # entity_id -> orario ISO di riaccensione
@@ -60,6 +62,10 @@ class BenthosClient:
         self._invio_in_attesa = None
         self._ultimo_invio = 0.0
         self._attivo = True
+
+    def permesse(self):
+        """Le prese che Benthos puo' comandare: quelle scelte a mano piu', di serie, le prese che vede."""
+        return self.comanda | (prese_auto(self.hass, self.entita) if self.da_benthos else set())
 
     # ---------------------------------------------------------------- avvio / arresto
     async def avvia(self):
@@ -100,13 +106,14 @@ class BenthosClient:
         self._ultimo_invio = self.hass.loop.time()
         stati = []
         reg_e, reg_d = er.async_get(self.hass), dr.async_get(self.hass)
+        permesse = self.permesse()
         for eid in self.entita:
             s = self.hass.states.get(eid)
             if s is None:
                 continue
             voce = {"entity_id": eid, "state": s.state, "nome": s.name,
                     "unita": s.attributes.get("unit_of_measurement") or "", "classe": s.attributes.get("device_class") or "",
-                    "comandabile": eid in self.comanda}
+                    "comandabile": eid in permesse}
             # l'apparecchio a cui appartiene (una presa ha tante entita'): Benthos le mostra in una riga sola
             e = reg_e.async_get(eid)
             if e is not None:
@@ -121,7 +128,7 @@ class BenthosClient:
         if not stati:
             return
         try:
-            async with self.sessione.post(self.base + "/ha", json=stati, headers=self.intestazioni,
+            async with self.sessione.post(self.base + "/ha", json={"stati": stati, "versione": VERSIONE}, headers=self.intestazioni,
                                           timeout=aiohttp.ClientTimeout(total=15)) as r:
                 if r.status != 200:
                     _LOGGER.warning("Benthos: invio stati rifiutato (%s)", r.status)
@@ -155,7 +162,7 @@ class BenthosClient:
 
     async def _esegui(self, c):
         eid, azione = c.get("entity_id"), c.get("azione")
-        if eid not in self.comanda:
+        if eid not in self.permesse():
             _LOGGER.warning("Benthos: comando ignorato su %s (non è tra le entità comandabili)", eid)
             return
         if azione == "accendi":

@@ -1,6 +1,6 @@
 """Configurazione guidata: scrivi il codice di 6 cifre che mostra Benthos (o incolli una chiave), poi confermi cosa
-mandare: gli apparecchi dell'acquario sono gia' scelti, e anche le loro prese tra "Benthos puo' accendere e spegnere"
-(tranne riscaldatori e refrigeratori, che restano fuori). Puoi togliere o aggiungere quello che vuoi prima di confermare."""
+mandare: gli apparecchi dell'acquario sono gia' scelti. Di serie Benthos puo' accendere, spegnere e mettere in pausa le
+prese che vede (tranne riscaldatori e refrigeratori): si toglie con un interruttore. Vedi permessi.py."""
 import asyncio
 import re
 
@@ -11,13 +11,14 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import CONF_CHIAVE, CONF_CODICE, CONF_COMANDA, CONF_INVIA, CONF_URL, DOMAIN, DOMINI_COMANDABILI, URL_PREDEFINITO
+from .const import CONF_CHIAVE, CONF_CODICE, CONF_COMANDA, CONF_DA_BENTHOS, CONF_INVIA, CONF_URL, DOMAIN, DOMINI_COMANDABILI, URL_PREDEFINITO
 
 DOMINI_LETTURA = ["sensor", "binary_sensor", "switch", "light", "fan", "input_boolean", "climate", "water_heater"]
 
 
-def _schema_entita(invia=None, comanda=None):
+def _schema_entita(invia=None, comanda=None, da_benthos=True):
     return vol.Schema({
+        vol.Optional(CONF_DA_BENTHOS, default=da_benthos): selector.BooleanSelector(),
         vol.Optional(CONF_INVIA, default=invia or []): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=DOMINI_LETTURA, multiple=True)),
         vol.Optional(CONF_COMANDA, default=comanda or []): selector.EntitySelector(
@@ -86,25 +87,6 @@ def _proposti(hass, noti):
         if _sembra_acquario(s) or _sembra_acquario(_Finto(s.entity_id, _nome_completo(hass, s))):
             out.append(s.entity_id)
     return out[:150]
-
-
-PAROLE_CALDO_FREDDO = ("riscald", "heater", "chiller", "refriger", "termostat", "thermostat", "inkbird")
-
-
-def _comandabili_proposti(hass, entita):
-    """Tra le entita' scelte, le prese che Benthos potra' accendere, spegnere e mettere in pausa: pompe, schiumatoio,
-    luci, rabbocco. Riscaldatori e refrigeratori no: la temperatura si governa dal termostato."""
-    out = []
-    for eid in entita:
-        if eid.split(".", 1)[0] not in DOMINI_COMANDABILI:
-            continue
-        s = hass.states.get(eid)
-        testo = (eid + " " + ((s.name or "") if s is not None else "") + " "
-                 + (_nome_completo(hass, s) if s is not None else "")).lower()
-        if any(p in testo for p in PAROLE_CALDO_FREDDO):
-            continue
-        out.append(eid)
-    return out
 
 
 class _Finto:
@@ -179,10 +161,10 @@ class BenthosConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_entita(self, user_input=None):
         if user_input is not None:
             return self.async_create_entry(title="Benthos", data=self._dati, options={
-                CONF_INVIA: user_input.get(CONF_INVIA, []), CONF_COMANDA: user_input.get(CONF_COMANDA, [])})
+                CONF_INVIA: user_input.get(CONF_INVIA, []), CONF_COMANDA: user_input.get(CONF_COMANDA, []),
+                CONF_DA_BENTHOS: user_input.get(CONF_DA_BENTHOS, True)})
         proposti = _proposti(self.hass, self._noti)
-        return self.async_show_form(step_id="entita", data_schema=_schema_entita(
-                                        invia=proposti, comanda=_comandabili_proposti(self.hass, proposti)),
+        return self.async_show_form(step_id="entita", data_schema=_schema_entita(invia=proposti),
                                     description_placeholders={"n": str(len(proposti))})
 
     @staticmethod
@@ -195,9 +177,8 @@ class BenthosOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         if user_input is not None:
             return self.async_create_entry(title="", data={
-                CONF_INVIA: user_input.get(CONF_INVIA, []), CONF_COMANDA: user_input.get(CONF_COMANDA, [])})
+                CONF_INVIA: user_input.get(CONF_INVIA, []), CONF_COMANDA: user_input.get(CONF_COMANDA, []),
+                CONF_DA_BENTHOS: user_input.get(CONF_DA_BENTHOS, True)})
         o = self.config_entry.options
-        comanda = o.get(CONF_COMANDA) or []
-        if not comanda:      # mai scelto niente: propone gia' spuntate le prese (basta premere Invia)
-            comanda = _comandabili_proposti(self.hass, o.get(CONF_INVIA) or [])
-        return self.async_show_form(step_id="init", data_schema=_schema_entita(o.get(CONF_INVIA), comanda))
+        return self.async_show_form(step_id="init", data_schema=_schema_entita(
+            o.get(CONF_INVIA), o.get(CONF_COMANDA), o.get(CONF_DA_BENTHOS, True)))

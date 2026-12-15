@@ -11,10 +11,11 @@
       },
       "entita": {
         "title": "Cosa collegare",
-        "description": "Ho già spuntato {n} cose che sembrano dell'acquario e, sotto, le prese che Benthos potrà accendere, spegnere e mettere in pausa quando lo chiedi tu dall'app. Riscaldatori e refrigeratori li ho lasciati fuori. Togli o aggiungi quello che vuoi e premi Invia.",
+        "description": "Ho già spuntato {n} cose che sembrano dell'acquario: togli o aggiungi quello che vuoi e premi Invia. Le prese le comandi dall'app Benthos (accendi, spegni, pausa); riscaldatori e refrigeratori restano fuori, a meno che tu non li aggiunga qui sotto.",
         "data": {
           "invia": "Benthos può vedere",
-          "comanda": "Benthos può accendere e spegnere"
+          "comanda": "Altre prese che Benthos può comandare",
+          "da_benthos": "Benthos può accendere, spegnere e mettere in pausa le prese che vede (tranne riscaldatori e refrigeratori)"
         }
       }
     },
@@ -32,10 +33,11 @@
     "step": {
       "init": {
         "title": "Cosa collegare",
-        "description": "Cosa Benthos può vedere e cosa può accendere, spegnere e mettere in pausa quando lo chiedi tu dall'app. Se non avevi ancora scelto le prese, le ho già spuntate: controlla e premi Invia.",
+        "description": "Cosa Benthos può vedere e cosa può accendere, spegnere e mettere in pausa quando lo chiedi tu dall'app.",
         "data": {
           "invia": "Benthos può vedere",
-          "comanda": "Benthos può accendere e spegnere"
+          "comanda": "Altre prese che Benthos può comandare",
+          "da_benthos": "Benthos può accendere, spegnere e mettere in pausa le prese che vede (tranne riscaldatori e refrigeratori)"
         }
       }
     }
