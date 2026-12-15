@@ -42,13 +42,54 @@ def _sembra_acquario(stato):
     return False
 
 
+CLASSI_UTILI = ("power", "temperature", "ph", "humidity")
+DOMINI_UTILI = ("switch", "light", "fan", "climate", "water_heater", "input_boolean")
+
+
+def _utile(hass, stato):
+    """Solo quello che serve davvero: la presa o il termostato e il consumo. Fuori le voci tecniche (LED, blocco bambini,
+    segnale, tensione...), che Home Assistant segna come configurazione o diagnostica."""
+    try:
+        from homeassistant.helpers import entity_registry as er
+        e = er.async_get(hass).async_get(stato.entity_id)
+    except Exception:  # noqa: BLE001
+        e = None
+    if e is not None and (e.entity_category or e.hidden_by or e.disabled_by):
+        return False
+    dominio = stato.entity_id.split(".", 1)[0]
+    if dominio in DOMINI_UTILI:
+        return True
+    if dominio == "sensor":
+        return (stato.attributes.get("device_class") or "") in CLASSI_UTILI
+    return False
+
+
+def _nome_completo(hass, stato):
+    """Nome dell'entita' piu' nome dell'apparecchio: "Presa 1" di un apparecchio chiamato "Schiumatoio" conta."""
+    try:
+        from homeassistant.helpers import device_registry as dr
+        from homeassistant.helpers import entity_registry as er
+        e = er.async_get(hass).async_get(stato.entity_id)
+        d = dr.async_get(hass).async_get(e.device_id) if e is not None and e.device_id else None
+        return (d.name_by_user or d.name or "") if d is not None else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _proposti(hass, noti):
-    """Cosa proporre gia' spuntato: quello che Benthos conosce gia', piu' quello che dal nome sembra della vasca."""
-    out = [e for e in noti if hass.states.get(e) is not None]
+    """Cosa proporre gia' spuntato: quello che Benthos conosce gia' (se e' utile), piu' quello che sembra della vasca."""
+    out = [e for e in noti if hass.states.get(e) is not None and _utile(hass, hass.states.get(e))]
     for s in hass.states.async_all(DOMINI_LETTURA):
-        if s.entity_id not in out and _sembra_acquario(s):
+        if s.entity_id in out or not _utile(hass, s):
+            continue
+        if _sembra_acquario(s) or _sembra_acquario(_Finto(s.entity_id, _nome_completo(hass, s))):
             out.append(s.entity_id)
     return out[:150]
+
+
+class _Finto:
+    def __init__(self, entity_id, name):
+        self.entity_id, self.name = entity_id, name
 
 
 async def _abbina(hass, url, codice):

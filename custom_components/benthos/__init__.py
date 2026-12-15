@@ -13,6 +13,8 @@ from datetime import datetime, timedelta, timezone
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -97,13 +99,25 @@ class BenthosClient:
     async def _invia(self):
         self._ultimo_invio = self.hass.loop.time()
         stati = []
+        reg_e, reg_d = er.async_get(self.hass), dr.async_get(self.hass)
         for eid in self.entita:
             s = self.hass.states.get(eid)
             if s is None:
                 continue
-            stati.append({"entity_id": eid, "state": s.state, "nome": s.name,
-                          "unita": s.attributes.get("unit_of_measurement") or "", "classe": s.attributes.get("device_class") or "",
-                          "comandabile": eid in self.comanda})
+            voce = {"entity_id": eid, "state": s.state, "nome": s.name,
+                    "unita": s.attributes.get("unit_of_measurement") or "", "classe": s.attributes.get("device_class") or "",
+                    "comandabile": eid in self.comanda}
+            # l'apparecchio a cui appartiene (una presa ha tante entita'): Benthos le mostra in una riga sola
+            e = reg_e.async_get(eid)
+            if e is not None:
+                if e.entity_category:
+                    voce["categoria"] = str(e.entity_category.value if hasattr(e.entity_category, "value") else e.entity_category)
+                if e.device_id:
+                    voce["dispositivo_id"] = e.device_id
+                    d = reg_d.async_get(e.device_id)
+                    if d is not None:
+                        voce["dispositivo"] = d.name_by_user or d.name or ""
+            stati.append(voce)
         if not stati:
             return
         try:
