@@ -11,7 +11,7 @@
       },
       "entita": {
         "title": "What to connect",
-        "description": "I already ticked {n} things that look like aquarium gear: check them and add or remove what you want. You choose what Benthos can switch on and off; keep heater, chiller and auto top-off out.",
+        "description": "I already ticked {n} things that look like part of the aquarium and, below, the plugs Benthos may switch on, off or pause when you ask from the app. Heaters and chillers are left out. Add or remove anything, then press Submit.",
         "data": {
           "invia": "Benthos can see",
           "comanda": "Benthos can switch on and off"
@@ -32,7 +32,7 @@
     "step": {
       "init": {
         "title": "What to connect",
-        "description": "Change what Benthos can see and what it can switch on and off.",
+        "description": "What Benthos may see and what it may switch on, off or pause when you ask from the app. If you hadn't picked any plugs yet, I ticked them for you: check and press Submit.",
         "data": {
           "invia": "Benthos can see",
           "comanda": "Benthos can switch on and off"

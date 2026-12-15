@@ -8,6 +8,6 @@
   "documentation": "https://github.com/severinogrimaldi1993-cmyk/benthos-homeassistant",
   "iot_class": "cloud_push",
   "requirements": [],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "issue_tracker": "https://github.com/severinogrimaldi1993-cmyk/benthos-homeassistant/issues"
 }
