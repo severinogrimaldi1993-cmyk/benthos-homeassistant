@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Benthos",
+        "description": "In Benthos → Maintenance → Tech tap “Connect Home Assistant” and type the 6-digit code here. Already have a long key? You can paste it here instead.",
+        "data": {
+          "codice": "Benthos code",
+          "url": "Benthos address"
+        }
+      },
+      "entita": {
+        "title": "What to connect",
+        "description": "I already ticked {n} things that look like aquarium gear: check them and add or remove what you want. You choose what Benthos can switch on and off; keep heater, chiller and auto top-off out.",
+        "data": {
+          "invia": "Benthos can see",
+          "comanda": "Benthos can switch on and off"
+        }
+      }
+    },
+    "error": {
+      "chiave_errata": "Invalid key: create a new one in Benthos.",
+      "non_raggiungibile": "Benthos is not responding: check the connection and retry.",
+      "codice_errato": "Invalid or expired code: create a new one in Benthos.",
+      "troppi_tentativi": "Too many attempts: wait a few minutes and retry."
+    },
+    "abort": {
+      "already_configured": "Benthos was already connected: the connection has been updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "What to connect",
+        "description": "Change what Benthos can see and what it can switch on and off.",
+        "data": {
+          "invia": "Benthos can see",
+          "comanda": "Benthos can switch on and off"
+        }
+      }
+    }
+  }
+}

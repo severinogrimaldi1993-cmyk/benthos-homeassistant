@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega Benthos",
+        "description": "In Benthos → Manutenzione → Tecnica premi «Collega Home Assistant» e scrivi qui il codice di 6 cifre. Hai già una chiave lunga? Puoi incollarla qui al posto del codice.",
+        "data": {
+          "codice": "Codice di Benthos",
+          "url": "Indirizzo di Benthos"
+        }
+      },
+      "entita": {
+        "title": "Cosa collegare",
+        "description": "Ho già spuntato {n} cose che sembrano dell'acquario: controlla e togli o aggiungi quello che vuoi. Cosa Benthos può accendere e spegnere lo scegli tu; lascia fuori riscaldatore, refrigeratore e rabbocco.",
+        "data": {
+          "invia": "Benthos può vedere",
+          "comanda": "Benthos può accendere e spegnere"
+        }
+      }
+    },
+    "error": {
+      "chiave_errata": "Chiave non valida: creane una nuova in Benthos.",
+      "non_raggiungibile": "Benthos non risponde: controlla la connessione e riprova.",
+      "codice_errato": "Codice non valido o scaduto: creane uno nuovo in Benthos.",
+      "troppi_tentativi": "Troppi tentativi: aspetta qualche minuto e riprova."
+    },
+    "abort": {
+      "already_configured": "Benthos era già collegato: ho aggiornato il collegamento."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cosa collegare",
+        "description": "Cambia cosa Benthos può vedere e cosa può accendere e spegnere.",
+        "data": {
+          "invia": "Benthos può vedere",
+          "comanda": "Benthos può accendere e spegnere"
+        }
+      }
+    }
+  }
+}
